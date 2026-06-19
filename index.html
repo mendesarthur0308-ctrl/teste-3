@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Super Trunfo BR - Sincronizado Total!</title>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: linear-gradient(145deg, #0a1628 0%, #060e1f 100%);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            min-height: 100vh;
+            padding: 16px;
+            color: white;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .screen {
+            background: linear-gradient(135deg, #1a2a3a, #0a1525);
+            border-radius: 48px;
+            padding: 30px 20px;
+            text-align: center;
+            border: 1px solid #ffcc44;
+        }
+
+        .game-screen {
+            display: none;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #ffcc44;
+            margin-bottom: 10px;
+            font-size: 1.6rem;
+        }
+
+        input,
+        button {
+            width: 100%;
+            padding: 14px;
+            margin: 10px 0;
+            border-radius: 60px;
+            border: none;
+            font-size: 1rem;
+            text-align: center;
+        }
+
+        input {
+            background: #1e2a3a;
+            color: white;
+            border: 1px solid #ffcc44;
+        }
+
+        button {
+            background: #ffb347;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .card {
+            background: linear-gradient(135deg, #1e2a3a, #0f1722);
+            border-radius: 32px;
+            padding: 16px;
+            margin-bottom: 20px;
+            border: 2px solid #ffcc44;
+        }
+
+        .my-card {
+            border-color: #ffaa33;
+        }
+
+        .opp-card {
+            border-color: #44aaff;
+        }
+
+        .car-name {
+            font-size: 1.2rem;
+            text-align: center;
+            background: #0a0f1f;
+            padding: 8px;
+            border-radius: 40px;
+            margin: 10px 0;
+            color: #ffcc44;
+        }
+
+        .car-image {
+            font-size: 3rem;
+            text-align: center;
+        }
+
+        .stat {
+            display: flex;
+            justify-content: space-between;
+            background: #0f172ad9;
+            margin: 8px 0;
+            padding: 10px 16px;
+            border-radius: 60px;
+            cursor: pointer;
+            border: 1px solid #ffcc4466;
+            transition: all 0.2s;
+        }
+
+        .stat:hover {
+            background: #1e2a4ad9;
+            transform: scale(1.01);
+        }
+
+        .stat-hidden .stat-value {
+            filter: blur(6px);
+        }
+
+        .stat-revealed {
+            background: #3a6a8edd;
+            border-color: #88ddff;
+        }
+
+        .stat-revealed .stat-value {
+            filter: none;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            background: #000000aa;
+            border-radius: 60px;
+            padding: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            font-size: 0.8rem;
+            gap: 8px;
+        }
+
+        .timer {
+            font-family: monospace;
+            background: #000000aa;
+            padding: 4px 12px;
+            border-radius: 40px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .vs {
+            text-align: center;
+            font-size: 2rem;
+            margin: 10px;
+            font-weight: bold;
+            text-shadow: 2px 2px 0 red;
+        }
+
+        .room-code {
+            background: #ffaa33;
+            color: #1a1a2e;
+            padding: 8px;
+            border-radius: 40px;
+            margin: 10px 0;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .turn-indicator {
+            padding: 8px 16px;
+            border-radius: 60px;
+            font-weight: bold;
+            text-align: center;
+            margin: 10px 0;
+        }
+
+        .my-turn {
+            background: #44ff88;
+            color: #1a1a2e;
+        }
+
+        .opp-turn {
+            background: #ff6644;
+            color: white;
+        }
+
+        .sincronizado {
+            background: #44ff88;
+            color: #1a1a2e;
+            padding: 4px 12px;
+            border-radius: 60px;
+            font-size: 0.7rem;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 0.6;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
+        .waiting {
+            animation: pulse 1s infinite;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container" id="app">
+        <!-- TELA DE CONEXÃO -->
+        <div id="connectionScreen" class="screen">
+            <h1>🏆 SUPER TRUNFO BR</h1>
+            <p>Multiplayer Sincronizado - 70 Carros!</p>
+            <input type="text" id="playerNameInput" placeholder="Seu nome" maxlength="20">
+            <input type="text" id="roomCodeInput" placeholder="Código da sala (deixe em branco para criar)">
+            <button id="connectBtn">🎮 Conectar / Criar Sala</button>
+            <div style="margin-top: 20px; font-size: 0.8rem;">
+                <p>📱 <strong>Como jogar:</strong></p>
+                <p>1. Digite seu nome</p>
+                <p>2. Crie uma sala ou cole um código</p>
+                <p>3. Compartilhe o código com seu amigo!</p>
+                <p>4. Aguarde o oponente e comece o duelo!</p>
+            </div>
+        </div>
+
+        <!-- TELA DO JOGO -->
+        <div id="gameScreen" class="game-screen">
+            <div class="status-bar">
+                <div>👤 <span id="myName">---</span> 🃏<span id="myCards">0</span></div>
+                <div>🏆 <span id="myScore">0</span> x <span id="oppScore">0</span> 🏆</div>
+                <div>👥 <span id="oppName">---</span> 🃏<span id="oppCards">0</span></div>
+                <div class="timer">⏱️ <span id="revealTimer">0</span>s</div>
+            </div>
+
+            <div id="roomCodeDisplay" class="room-code"></div>
+            <div id="turnIndicator" class="turn-indicator">🎯 Aguardando...</div>
+
+            <!-- CARTA DO ADVERSÁRIO -->
+            <div class="card opp-card" id="opponentCardContainer">
+                <div style="text-align:center; font-weight:bold;">🤖 <span id="opponentLabel">ADVERSÁRIO</span> <span
+                        class="sincronizado">✓ Sincronizado</span></div>
+                <div class="car-image" id="oppImg">🚗</div>
+                <div class="car-name" id="oppCarName">Aguardando...</div>
+                <div class="stats" id="oppStats"></div>
+            </div>
+
+            <div class="vs">⚔️ VS ⚔️</div>
+
+            <!-- CARTA DO JOGADOR -->
+            <div class="card my-card" id="playerCardContainer">
+                <div style="text-align:center; font-weight:bold;">🎮 <span id="playerLabel">VOCÊ</span> <span
+                        class="sincronizado">✓ Sincronizado</span></div>
+                <div class="car-image" id="myImg">🏎️</div>
+                <div class="car-name" id="myCarName">Carregando...</div>
+                <div class="stats" id="myStats"></div>
+            </div>
+
+            <div class="action-buttons">
+                <button id="duelBtn" disabled>⚡ DISPUTAR ATRIBUTO</button>
+                <button id="exitBtn">🚪 SAIR DA SALA</button>
+            </div>
+            <div id="gameMessage"
+                style="text-align: center; background: #000000aa; padding: 12px; border-radius: 40px; font-size: 0.9rem;">
+                Aguardando conexão...</div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== FIREBASE CONFIG ====================
+        const firebaseConfig = {
+            apiKey: "AIzaSyBsQ7OF3YPDvzkQWvBhulCLIpGqrVDAdFY",
+            authDomain: "super-trunfo-br.firebaseapp.com",
+            projectId: "super-trunfo-br",
+            storageBucket: "super-trunfo-br.firebasestorage.app",
+            messagingSenderId: "662288385525",
+            appId: "1:662288385525:web:cb20e2726d870e44590cbc",
+            measurementId: "G-DFMM0P1GFT"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // ==================== 70 CARROS ====================
+        const CARS = [
+            { nome: "VW Gol GTI 16V", imagem: "🏎️", torque: 16.8, zeroCem: 8.9, potencia: 150, velocidadeMaxima: 201 },
+            { nome: "VW Virtus GTS", imagem: "🔥", torque: 25.5, zeroCem: 7.2, potencia: 150, velocidadeMaxima: 225 },
+            { nome: "VW Polo GTS", imagem: "⚡", torque: 25.5, zeroCem: 7.4, potencia: 150, velocidadeMaxima: 220 },
+            { nome: "VW Fusca 1600", imagem: "🐞", torque: 12.5, zeroCem: 15.5, potencia: 65, velocidadeMaxima: 135 },
+            { nome: "VW Golf GTI 350", imagem: "🏁", torque: 35.7, zeroCem: 6.2, potencia: 245, velocidadeMaxima: 250 },
+            { nome: "Fiat Uno Turbo IE", imagem: "🚗", torque: 18.5, zeroCem: 7.8, potencia: 118, velocidadeMaxima: 195 },
+            { nome: "Fiat Fastback Abarth", imagem: "🐆", torque: 27.5, zeroCem: 7.6, potencia: 185, velocidadeMaxima: 220 },
+            { nome: "Fiat Pulse Abarth", imagem: "⚙️", torque: 27.5, zeroCem: 7.4, potencia: 185, velocidadeMaxima: 215 },
+            { nome: "Chevrolet Opala SS 6cc", imagem: "🚘", torque: 38.7, zeroCem: 10.2, potencia: 171, velocidadeMaxima: 185 },
+            { nome: "Chevrolet Cruze SS", imagem: "💨", torque: 28.9, zeroCem: 7.1, potencia: 195, velocidadeMaxima: 236 },
+            { nome: "Chevrolet Camaro SS", imagem: "🐎", torque: 56.0, zeroCem: 4.9, potencia: 461, velocidadeMaxima: 290 },
+            { nome: "Ford Maverick GT V8", imagem: "🐎", torque: 42.5, zeroCem: 9.1, potencia: 197, velocidadeMaxima: 192 },
+            { nome: "Ford Mustang GT", imagem: "🐎", torque: 55.0, zeroCem: 4.8, potencia: 466, velocidadeMaxima: 280 },
+            { nome: "Peugeot 206 RC", imagem: "🐱", torque: 20.4, zeroCem: 7.4, potencia: 138, velocidadeMaxima: 210 },
+            { nome: "Renault Sandero RS", imagem: "⚡", torque: 20.9, zeroCem: 8.0, potencia: 150, velocidadeMaxima: 202 },
+            { nome: "Renault Megane RS", imagem: "🏎️", torque: 28.5, zeroCem: 6.2, potencia: 265, velocidadeMaxima: 254 },
+            { nome: "Honda Civic Si G8", imagem: "🏁", torque: 17.7, zeroCem: 8.1, potencia: 155, velocidadeMaxima: 210 },
+            { nome: "Honda Civic Type R", imagem: "🔥", torque: 40.8, zeroCem: 5.4, potencia: 320, velocidadeMaxima: 275 },
+            { nome: "Toyota Corolla GR", imagem: "🔥", torque: 27.5, zeroCem: 7.4, potencia: 180, velocidadeMaxima: 230 },
+            { nome: "Toyota Supra", imagem: "🏎️", torque: 50.0, zeroCem: 4.3, potencia: 340, velocidadeMaxima: 280 },
+            { nome: "Dodge Challenger RT", imagem: "🐉", torque: 64.0, zeroCem: 5.1, potencia: 375, velocidadeMaxima: 250 },
+            { nome: "Hyundai HB20 Turbo", imagem: "⚡", torque: 17.5, zeroCem: 8.5, potencia: 120, velocidadeMaxima: 195 },
+            { nome: "Jeep Compass THP", imagem: "🚙", torque: 27.5, zeroCem: 9.3, potencia: 185, velocidadeMaxima: 210 },
+            { nome: "Mitsubishi Lancer EVO", imagem: "🏎️", torque: 41.5, zeroCem: 5.4, potencia: 295, velocidadeMaxima: 250 },
+            { nome: "BMW M3", imagem: "🏎️", torque: 55.0, zeroCem: 4.2, potencia: 450, velocidadeMaxima: 295 },
+            { nome: "Mercedes A45 AMG", imagem: "🔥", torque: 48.5, zeroCem: 3.9, potencia: 421, velocidadeMaxima: 270 },
+            { nome: "Audi RS3", imagem: "✨", torque: 50.0, zeroCem: 3.8, potencia: 400, velocidadeMaxima: 290 }
+        ];
+
+        const ATTRIBUTES = [
+            { id: "torque", label: "🔧 TORQUE (kgfm)", better: "higher", short: "TORQUE" },
+            { id: "zeroCem", label: "⏱️ 0-100 km/h", better: "lower", short: "0-100" },
+            { id: "potencia", label: "⚙️ POTÊNCIA (cv)", better: "higher", short: "POT" },
+            { id: "velocidadeMaxima", label: "💨 VEL. MÁXIMA", better: "higher", short: "VEL" }
+        ];
+
+        function shuffleArray(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+        function formatValue(attr, v) { if (attr === "zeroCem") return v.toFixed(1) + "s"; if (attr === "torque") return v.toFixed(1) + "kgfm"; if (attr === "potencia") return Math.round(v) + "cv"; return Math.round(v) + "km/h"; }
+
+        // ==================== ESTADO DO JOGO ====================
+        let roomId = null, playerName = "", myPlayerNum = null;
+        let myHand = [], oppHand = [], myScore = 0, oppScore = 0;
+        let myCard = null, oppCard = null;
+        let currentTurn = null, selectedAttr = null, roundResolved = false, revealTimerActive = false, gameActive = false;
+        let unsubscribe = null, revealInterval = null;
+        let isWaitingForOpponent = false;
+        let opponentName = "Adversário";
+        let gameStarted = false;
+        let myPlayerName = "";
+        let opponentPlayerName = "";
+
+        // Elementos DOM
+        const connectionDiv = document.getElementById("connectionScreen");
+        const gameDiv = document.getElementById("gameScreen");
+        const connectBtn = document.getElementById("connectBtn");
+        const exitBtn = document.getElementById("exitBtn");
+        const duelBtn = document.getElementById("duelBtn");
+        const playerNameInput = document.getElementById("playerNameInput");
+        const roomCodeInput = document.getElementById("roomCodeInput");
+
+        // ==================== FUNÇÕES DE RENDERIZAÇÃO ====================
+        function renderCard(card, statsDiv, nameSpan, imgSpan, isOpponent) {
+            if (!card) {
+                nameSpan.innerText = "Aguardando...";
+                imgSpan.innerText = isOpponent ? "🚔" : "🚗";
+                statsDiv.innerHTML = "";
+                ATTRIBUTES.forEach(attr => {
+                    const statDiv = document.createElement("div");
+                    statDiv.className = "stat stat-hidden";
+                    statDiv.innerHTML = `<span class="stat-name">${attr.label}</span><span class="stat-value">●●●●●</span>`;
+                    statsDiv.appendChild(statDiv);
+                });
+                return;
+            }
+            nameSpan.innerText = card.nome;
+            imgSpan.innerText = card.imagem || (isOpponent ? "🚔" : "🚗");
+            statsDiv.innerHTML = "";
+            ATTRIBUTES.forEach(attr => {
+                const statDiv = document.createElement("div");
+                statDiv.className = "stat";
+                const isRevealed = (selectedAttr === attr.id && roundResolved);
+                if (isRevealed) statDiv.classList.add("stat-revealed");
+                else statDiv.classList.add("stat-hidden");
+                statDiv.innerHTML = `<span class="stat-name">${attr.label}</span><span class="stat-value">${isRevealed ? formatValue(attr.id, card[attr.id]) : "●●●●●"}</span>`;
+
+                if (!isOpponent && gameActive && !roundResolved && currentTurn === myPlayerNum && !revealTimerActive && !isWaitingForOpponent && gameStarted) {
+                    statDiv.style.cursor = "pointer";
+                    statDiv.onclick = (e) => {
+                        e.stopPropagation();
+                        selectAttribute(attr.id);
+                    };
+                } else {
+                    statDiv.style.cursor = "not-allowed";
+                }
+                statsDiv.appendChild(statDiv);
+            });
+        }
+
+        function updateUI() {
+            document.getElementById("myName").innerText = myPlayerName || playerName;
+            document.getElementById("oppName").innerText = opponentPlayerName || opponentName;
+            document.getElementById("opponentLabel").innerHTML = `ADVERSÁRIO (${opponentPlayerName || opponentName})`;
+            document.getElementById("playerLabel").innerHTML = `VOCÊ (${myPlayerName || playerName})`;
+            document.getElementById("myCards").innerText = myHand ? myHand.length : 0;
+            document.getElementById("oppCards").innerText = oppHand ? oppHand.length : 0;
+            document.getElementById("myScore").innerText = myScore;
+            document.getElementById("oppScore").innerText = oppScore;
+
+            const turnIndicator = document.getElementById("turnIndicator");
+            if (gameActive && currentTurn) {
+                if (currentTurn === myPlayerNum) {
+                    turnIndicator.innerHTML = "🎯 SUA VEZ! Escolha um atributo!";
+                    turnIndicator.className = "turn-indicator my-turn";
+                } else {
+                    turnIndicator.innerHTML = `⏳ VEZ DO ADVERSÁRIO (${opponentPlayerName || opponentName})...`;
+                    turnIndicator.className = "turn-indicator opp-turn";
+                }
+            } else {
+                turnIndicator.innerHTML = "🎯 Aguardando...";
+                turnIndicator.className = "turn-indicator";
+            }
+
+            renderCard(myCard, document.getElementById("myStats"), document.getElementById("myCarName"), document.getElementById("myImg"), false);
+            renderCard(oppCard, document.getElementById("oppStats"), document.getElementById("oppCarName"), document.getElementById("oppImg"), true);
+
+            if (gameActive && !roundResolved && selectedAttr && currentTurn === myPlayerNum && !revealTimerActive && !isWaitingForOpponent) {
+                duelBtn.disabled = false;
+            } else {
+                duelBtn.disabled = true;
+            }
+        }
+
+        // ==================== FUNÇÕES DO JOGO ====================
+        function selectAttribute(attrId) {
+            if (!gameActive || roundResolved || currentTurn !== myPlayerNum || revealTimerActive || isWaitingForOpponent || !gameStarted) {
+                document.getElementById("gameMessage").innerHTML = "⛔ Não é sua vez ou aguarde!";
+                return;
+            }
+            selectedAttr = attrId;
+            document.getElementById("gameMessage").innerHTML = `✅ ${ATTRIBUTES.find(a => a.id === attrId).short} selecionado! Clique em DISPUTAR.`;
+            duelBtn.disabled = false;
+            db.collection("rooms").doc(roomId).update({
+                selectedAttr: { player: myPlayerNum, attr: attrId, timestamp: Date.now() }
+            });
+        }
+
+        function duel() {
+            if (!selectedAttr || !gameActive || roundResolved || currentTurn !== myPlayerNum || revealTimerActive || isWaitingForOpponent || !gameStarted) {
+                document.getElementById("gameMessage").innerHTML = "⛔ Aguarde sua vez!";
+                return;
+            }
+            isWaitingForOpponent = true;
+            duelBtn.disabled = true;
+            document.getElementById("gameMessage").innerHTML = "⏳ Aguardando oponente...";
+            db.collection("rooms").doc(roomId).update({
+                duelRequest: { player: myPlayerNum, attr: selectedAttr, timestamp: Date.now() }
+            });
+        }
+
+        function resolveDuelAndReveal(attrId) {
+            if (!attrId || !myCard || !oppCard) return;
+            if (selectedAttr && selectedAttr !== attrId) {
+                selectedAttr = attrId;
+            } else if (!selectedAttr) {
+                selectedAttr = attrId;
+            }
+            roundResolved = true;
+
+            const p1Val = myCard[selectedAttr];
+            const p2Val = oppCard[selectedAttr];
+            const attrDef = ATTRIBUTES.find(a => a.id === selectedAttr);
+            let p1Wins = attrDef.better === "higher" ? p1Val > p2Val : p1Val < p2Val;
+
+            if (p1Wins) {
+                myScore++;
+                myHand.push(myCard, oppCard);
+                myHand.shift();
+                oppHand.shift();
+            } else if (p1Val === p2Val) {
+                myHand.push(myCard);
+                oppHand.push(oppCard);
+                myHand.shift();
+                oppHand.shift();
+            } else {
+                oppScore++;
+                oppHand.push(oppCard, myCard);
+                oppHand.shift();
+                myHand.shift();
+            }
+
+            myCard = myHand[0];
+            oppCard = oppHand[0];
+            updateUI();
+
+            let resultMsg = "";
+            if (p1Wins) resultMsg = (myPlayerNum === 1) ? "🏆 VOCÊ VENCEU!" : "💀 ADVERSÁRIO VENCEU!";
+            else if (p1Val === p2Val) resultMsg = "🤝 EMPATE!";
+            else resultMsg = (myPlayerNum === 1) ? "💀 ADVERSÁRIO VENCEU!" : "🏆 VOCÊ VENCEU!";
+            document.getElementById("gameMessage").innerHTML = `${resultMsg}<br>${attrDef.short}: ${formatValue(selectedAttr, p1Val)} vs ${formatValue(selectedAttr, p2Val)}<br>📊 Revelado por 20 segundos!`;
+
+            const updateData = {
+                player1Hand: myPlayerNum === 1 ? myHand : oppHand,
+                player2Hand: myPlayerNum === 2 ? myHand : oppHand,
+                player1Card: myPlayerNum === 1 ? myCard : oppCard,
+                player2Card: myPlayerNum === 2 ? myCard : oppCard,
+                player1Score: myPlayerNum === 1 ? myScore : oppScore,
+                player2Score: myPlayerNum === 2 ? myScore : oppScore,
+                roundResolved: true,
+                selectedAttr: { player: 0, attr: selectedAttr, timestamp: Date.now() }
+            };
+            db.collection("rooms").doc(roomId).update(updateData);
+
+            isWaitingForOpponent = false;
+            revealTimerActive = true;
+            let timer = 20;
+            if (revealInterval) clearInterval(revealInterval);
+            revealInterval = setInterval(() => {
+                timer--;
+                document.getElementById("revealTimer").innerText = timer;
+                if (timer <= 0) {
+                    clearInterval(revealInterval);
+                    revealTimerActive = false;
+                    document.getElementById("revealTimer").innerText = "0";
+                    document.getElementById("gameMessage").innerHTML = "🔒 Atributos ocultos! Próxima rodada...";
+                    roundResolved = false;
+                    selectedAttr = null;
+
+                    if (myHand.length === 0 || oppHand.length === 0) {
+                        if (myHand.length === 0) document.getElementById("gameMessage").innerHTML = "💀 VOCÊ FICOU SEM CARTAS! ADVERSÁRIO VENCEU!";
+                        else if (oppHand.length === 0) document.getElementById("gameMessage").innerHTML = "🏆 PARABÉNS! VOCÊ VENCEU O JOGO!";
+                        gameActive = false;
+                        duelBtn.disabled = true;
+                        db.collection("rooms").doc(roomId).update({ gameActive: false });
+                        updateUI();
+                        return;
+                    }
+
+                    currentTurn = currentTurn === 1 ? 2 : 1;
+                    myCard = myHand[0];
+                    oppCard = oppHand[0];
+
+                    const nextUpdate = {
+                        currentTurn: currentTurn,
+                        player1Hand: myPlayerNum === 1 ? myHand : oppHand,
+                        player2Hand: myPlayerNum === 2 ? myHand : oppHand,
+                        player1Card: myPlayerNum === 1 ? myCard : oppCard,
+                        player2Card: myPlayerNum === 2 ? myCard : oppCard,
+                        player1Score: myPlayerNum === 1 ? myScore : oppScore,
+                        player2Score: myPlayerNum === 2 ? myScore : oppScore,
+                        roundResolved: false,
+                        selectedAttr: null,
+                        duelRequest: null,
+                        gameActive: true
+                    };
+                    db.collection("rooms").doc(roomId).update(nextUpdate);
+                    updateUI();
+                    document.getElementById("gameMessage").innerHTML = currentTurn === myPlayerNum ? "🎯 Sua vez! Escolha um atributo!" : "⏳ Aguardando oponente...";
+                    duelBtn.disabled = true;
+                }
+            }, 1000);
+        }
+
+        function generateRoomId() { return Math.random().toString(36).substring(2, 8).toUpperCase(); }
+
+        // ==================== CONEXÃO ====================
+        connectBtn.onclick = async () => {
+            playerName = playerNameInput.value.trim();
+            if (!playerName) { alert("Digite seu nome!"); return; }
+            let room = roomCodeInput.value.trim().toUpperCase();
+            const isNewRoom = !room;
+            if (isNewRoom) room = generateRoomId();
+            roomId = room;
+            document.getElementById("roomCodeDisplay").innerHTML = `📋 CÓDIGO DA SALA: <strong>${room}</strong> | Compartilhe com seu amigo!`;
+
+            const roomRef = db.collection("rooms").doc(roomId);
+            const doc = await roomRef.get();
+
+            // ===== FUNÇÃO PARA EMBARALHAR E DIVIDIR OS CARROS =====
+            function getDividedHands() {
+                const shuffled = shuffleArray([...CARS]);
+                const half = Math.floor(shuffled.length / 2);
+                const hand1 = shuffled.slice(0, half);
+                const hand2 = shuffled.slice(half);
+                return { hand1, hand2 };
+            }
+
+            if (isNewRoom || !doc.exists) {
+                // ===== JOGADOR 1 CRIA A SALA =====
+                const { hand1, hand2 } = getDividedHands();
+
+                await roomRef.set({
+                    player1Name: playerName,
+                    player2Name: null,
+                    currentTurn: 1,
+                    gameStarted: false,
+                    gameActive: false,
+                    createdAt: Date.now(),
+                    selectedAttr: null,
+                    duelRequest: null,
+                    roundResolved: false,
+                    player1Hand: hand1,
+                    player2Hand: hand2,
+                    player1Card: hand1[0],
+                    player2Card: hand2[0],
+                    player1Score: 0,
+                    player2Score: 0
+                });
+                alert(`✅ Sala criada! Código: ${room}\nCompartilhe com seu amigo!`);
+
+                myPlayerNum = 1;
+                myPlayerName = playerName;
+                opponentPlayerName = "Aguardando...";
+                myHand = hand1;
+                oppHand = hand2;
+                myCard = hand1[0];
+                oppCard = hand2[0];
+                myScore = 0;
+                oppScore = 0;
+                currentTurn = 1;
+                gameActive = true;
+                gameStarted = true;
+                updateUI();
+                duelBtn.disabled = true;
+                document.getElementById("gameMessage").innerHTML = "🎯 Aguardando oponente entrar...";
+
+            } else {
+                // ===== JOGADOR 2 ENTRA NA SALA =====
+                const data = doc.data();
+
+                if (!data.player2Name) {
+                    // Jogador 2 entra - PEGA A MÃO 2 QUE ESTÁ NO FIREBASE
+                    const hand2 = data.player2Hand || [];
+
+                    await roomRef.update({
+                        player2Name: playerName,
+                        gameStarted: true,
+                        gameActive: true,
+                        player2Score: 0
+                    });
+
+                    // JOGADOR 2 - usa a mão 2 (que já estava no Firebase)
+                    myPlayerNum = 2;
+                    myPlayerName = playerName;
+                    opponentPlayerName = data.player1Name || "Adversário";
+                    myHand = hand2;
+                    oppHand = data.player1Hand || [];
+                    myCard = hand2.length > 0 ? hand2[0] : null;
+                    oppCard = data.player1Card || (data.player1Hand ? data.player1Hand[0] : null);
+                    myScore = 0;
+                    oppScore = data.player1Score || 0;
+                    currentTurn = data.currentTurn || 1;
+                    gameActive = true;
+                    gameStarted = true;
+                    updateUI();
+                    duelBtn.disabled = true;
+                    document.getElementById("gameMessage").innerHTML = currentTurn === myPlayerNum ? "🎯 Sua vez! Escolha um atributo!" : "⏳ Aguardando oponente...";
+
+                } else {
+                    alert("❌ Sala cheia! Tente outro código.");
+                    return;
+                }
+            }
+
+            connectionDiv.style.display = "none";
+            gameDiv.style.display = "block";
+
+            // ============ LISTENER EM TEMPO REAL ============
+            unsubscribe = roomRef.onSnapshot((snap) => {
+                const data = snap.data();
+                if (!data) return;
+
+                // Atualizar nomes
+                if (myPlayerNum === 1) {
+                    myPlayerName = data.player1Name || playerName;
+                    opponentPlayerName = data.player2Name || "Aguardando...";
+                } else {
+                    myPlayerName = data.player2Name || playerName;
+                    opponentPlayerName = data.player1Name || "Adversário";
+                }
+
+                // Atualizar minhas cartas baseado no meu número
+                if (myPlayerNum === 1 && data.player1Hand) {
+                    myHand = data.player1Hand;
+                    myCard = data.player1Card || myHand[0];
+                }
+                if (myPlayerNum === 2 && data.player2Hand) {
+                    myHand = data.player2Hand;
+                    myCard = data.player2Card || myHand[0];
+                }
+
+                // Atualizar cartas do oponente
+                if (myPlayerNum === 1 && data.player2Hand) {
+                    oppHand = data.player2Hand;
+                    oppCard = data.player2Card || oppHand[0];
+                }
+                if (myPlayerNum === 2 && data.player1Hand) {
+                    oppHand = data.player1Hand;
+                    oppCard = data.player1Card || oppHand[0];
+                }
+
+                // Atualizar pontuações
+                if (myPlayerNum === 1 && data.player1Score !== undefined) {
+                    myScore = data.player1Score;
+                }
+                if (myPlayerNum === 2 && data.player2Score !== undefined) {
+                    myScore = data.player2Score;
+                }
+                if (myPlayerNum === 1 && data.player2Score !== undefined) {
+                    oppScore = data.player2Score;
+                }
+                if (myPlayerNum === 2 && data.player1Score !== undefined) {
+                    oppScore = data.player1Score;
+                }
+
+                // Atualizar turno
+                if (data.currentTurn !== undefined && data.currentTurn !== currentTurn && !revealTimerActive) {
+                    currentTurn = data.currentTurn;
+                    updateUI();
+                    document.getElementById("gameMessage").innerHTML = currentTurn === myPlayerNum ? "Sua vez!" : "Vez do oponente...";
+                    duelBtn.disabled = true;
+                }
+
+                // Oponente escolheu atributo
+                if (data.selectedAttr && data.selectedAttr.player !== myPlayerNum && !selectedAttr && !roundResolved && !revealTimerActive && gameActive) {
+                    const oppAttr = data.selectedAttr.attr;
+                    if (!selectedAttr) {
+                        selectedAttr = oppAttr;
+                    }
+                    document.getElementById("gameMessage").innerHTML = `✅ Oponente escolheu: ${ATTRIBUTES.find(a => a.id === oppAttr).short}! Clique em DISPUTAR.`;
+                    duelBtn.disabled = false;
+                }
+
+                // Iniciar duelo
+                if (data.duelRequest && data.duelRequest.player !== myPlayerNum && data.duelRequest.attr && !roundResolved && !revealTimerActive && gameActive) {
+                    if (selectedAttr !== null) {
+                        resolveDuelAndReveal(data.duelRequest.attr);
+                    } else {
+                        selectedAttr = data.duelRequest.attr;
+                        resolveDuelAndReveal(data.duelRequest.attr);
+                    }
+                }
+
+                if (data.gameActive === false && gameActive) {
+                    gameActive = false;
+                    duelBtn.disabled = true;
+                }
+
+                updateUI();
+            });
+        };
+
+        exitBtn.onclick = () => {
+            if (unsubscribe) unsubscribe();
+            if (roomId) db.collection("rooms").doc(roomId).delete();
+            location.reload();
+        };
+
+        duelBtn.onclick = duel;
+    </script>
+</body>
+
+</html>
